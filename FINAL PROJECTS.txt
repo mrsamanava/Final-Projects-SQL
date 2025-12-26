@@ -1,0 +1,183 @@
+------UNIVERSITY COURSE MANAGEMENT SYSTEM
+------FINAL PROJECT – SQL
+
+====================================
+1. CREATE DATABASE
+
+CREATE DATABASE University Management;
+
+====================================
+2. CREATE TABLES
+====================================
+
+-- Students Table
+CREATE TABLE Students (
+    StudentID INT PRIMARY KEY,
+    FirstName VARCHAR(50),
+    LastName VARCHAR(50),
+    Email VARCHAR(100),
+    BirthDate DATE,
+    EnrollmentDate DATE
+);
+
+-- Departments Table
+CREATE TABLE Departments (
+    DepartmentID INT PRIMARY KEY,
+    DepartmentName VARCHAR(100)
+);
+
+-- Courses Table
+CREATE TABLE Courses (
+    CourseID INT PRIMARY KEY,
+    CourseName VARCHAR(100),
+    DepartmentID INT,
+    Credits INT,
+    FOREIGN KEY (DepartmentID) REFERENCES Departments(DepartmentID)
+);
+
+-- Instructors Table
+CREATE TABLE Instructors (
+    InstructorID INT PRIMARY KEY,
+    FirstName VARCHAR(50),
+    LastName VARCHAR(50),
+    Email VARCHAR(100),
+    DepartmentID INT,
+    Salary DECIMAL(10,2),
+    FOREIGN KEY (DepartmentID) REFERENCES Departments(DepartmentID)
+);
+
+-- Enrollments Table
+CREATE TABLE Enrollments (
+    EnrollmentID INT PRIMARY KEY,
+    StudentID INT,
+    CourseID INT,
+    EnrollmentDate DATE,
+    FOREIGN KEY (StudentID) REFERENCES Students(StudentID),
+    FOREIGN KEY (CourseID) REFERENCES Courses(CourseID)
+);
+
+====================================
+3. INSERT SAMPLE DATA
+====================================
+
+-- Students
+INSERT INTO Students VALUES
+(1, 'John', 'Doe', 'john.doe@email.com', '2000-01-15', '2022-08-01'),
+(2, 'Jane', 'Smith', 'jane.smith@email.com', '1999-05-25', '2021-08-01');
+
+-- Departments
+INSERT INTO Departments VALUES
+(1, 'Computer Science'),
+(2, 'Mathematics');
+
+-- Courses
+INSERT INTO Courses VALUES
+(101, 'Introduction to SQL', 1, 3),
+(102, 'Data Structures', 2, 4);
+
+-- Instructors
+INSERT INTO Instructors VALUES
+(1, 'Alice', 'Johnson', 'alice.johnson@univ.com', 1, 80000),
+(2, 'Bob', 'Lee', 'bob.lee@univ.com', 2, 75000);
+
+-- Enrollments
+INSERT INTO Enrollments VALUES
+(1, 1, 101, '2022-08-01'),
+(2, 2, 102, '2021-08-01');
+
+====================================
+4. REQUIRED QUERIES
+====================================
+
+-- 1. Students enrolled after 2022
+SELECT *
+FROM Students
+WHERE EnrollmentDate > '2022-01-01';
+
+-- 2. Courses offered by Mathematics department (limit 5)
+SELECT c.*
+FROM Courses c
+JOIN Departments d ON c.DepartmentID = d.DepartmentID
+WHERE d.DepartmentName = 'Mathematics'
+LIMIT 5;
+
+-- 3. Number of students enrolled in each course (more than 5)
+SELECT CourseID, COUNT(StudentID) AS TotalStudents
+FROM Enrollments
+GROUP BY CourseID
+HAVING COUNT(StudentID) > 5;
+
+-- 4. Students enrolled in both SQL and Data Structures
+SELECT s.StudentID, s.FirstName
+FROM Students s
+JOIN Enrollments e1 ON s.StudentID = e1.StudentID
+JOIN Enrollments e2 ON s.StudentID = e2.StudentID
+WHERE e1.CourseID = 101
+AND e2.CourseID = 102;
+
+-- 5. Students enrolled in SQL OR Data Structures
+SELECT DISTINCT s.*
+FROM Students s
+JOIN Enrollments e ON s.StudentID = e.StudentID
+WHERE e.CourseID IN (101, 102);
+
+-- 6. Average credits of all courses
+SELECT AVG(Credits) AS AverageCredits
+FROM Courses;
+
+-- 7. Maximum salary in Computer Science department
+SELECT MAX(Salary) AS MaxSalary
+FROM Instructors
+WHERE DepartmentID = 1;
+
+-- 8. INNER JOIN (students with courses)
+SELECT s.FirstName, c.CourseName
+FROM Students s
+INNER JOIN Enrollments e ON s.StudentID = e.StudentID
+INNER JOIN Courses c ON e.CourseID = c.CourseID;
+
+-- 9. LEFT JOIN (all students with courses if any)
+SELECT s.FirstName, c.CourseName
+FROM Students s
+LEFT JOIN Enrollments e ON s.StudentID = e.StudentID
+LEFT JOIN Courses c ON e.CourseID = c.CourseID;
+
+-- 10. Subquery (courses with more than 10 students)
+SELECT *
+FROM Students
+WHERE StudentID IN (
+    SELECT StudentID
+    FROM Enrollments
+    WHERE CourseID IN (
+        SELECT CourseID
+        FROM Enrollments
+        GROUP BY CourseID
+        HAVING COUNT(StudentID) > 10
+    )
+);
+
+-- 11. Extract year from enrollment date
+SELECT StudentID, YEAR(EnrollmentDate) AS EnrollmentYear
+FROM Students;
+
+-- 12. Concatenate instructor name
+SELECT CONCAT(FirstName, ' ', LastName) AS InstructorName
+FROM Instructors;
+
+-- 13. Running total of students (Window Function)
+SELECT CourseID,
+COUNT(StudentID) AS StudentsPerCourse,
+SUM(COUNT(StudentID)) OVER (ORDER BY CourseID) AS RunningTotal
+FROM Enrollments
+GROUP BY CourseID;
+
+-- 14. CASE statement (Senior / Junior)
+SELECT StudentID,
+CASE
+WHEN EnrollmentDate <= DATE_SUB(CURDATE(), INTERVAL 4 YEAR)
+THEN 'Senior'
+ELSE 'Junior'
+END AS StudentLevel
+FROM Students;
+
+========================================================================
